@@ -1,0 +1,44 @@
+{
+  "records": [
+    {
+      "service": "catalog",
+      "model": "product",
+      "data": {
+        "name": "catalog / product \u2014 sample",
+        "serviceName": "catalog",
+        "modelName": "product"
+      },
+      "note": "One sample for an empty collection."
+    },
+    {
+      "service": "catalog",
+      "model": "category",
+      "data": {
+        "name": "catalog / category \u2014 sample",
+        "serviceName": "catalog",
+        "modelName": "category"
+      },
+      "note": "One sample for an empty collection."
+    },
+    {
+      "service": "payment",
+      "model": "payment",
+      "data": {
+        "name": "payment / payment \u2014 sample",
+        "serviceName": "payment",
+        "modelName": "payment"
+      },
+      "note": "One sample for an empty collection."
+    },
+    {
+      "service": "payment",
+      "model": "refund",
+      "data": {
+        "name": "payment / refund \u2014 sample",
+        "serviceName": "payment",
+        "modelName": "refund"
+      },
+      "note": "One sample for an empty collection."
+    }
+  ]
+}

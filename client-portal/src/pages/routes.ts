@@ -1,0 +1,17 @@
+import Page6 from './catalog/product/list';
+import Page7 from './catalog/product/detail';
+import Page8 from './catalog/product/create';
+import Page9 from './catalog/product/edit';
+import Page10 from './catalog/category/list';
+import Page11 from './catalog/category/detail';
+import Page12 from './catalog/category/create';
+import Page13 from './catalog/category/edit';
+import Page14 from './payment/payment/list';
+import Page15 from './payment/payment/detail';
+import Page16 from './payment/payment/create';
+import Page17 from './payment/payment/edit';
+import Page18 from './payment/refund/list';
+import Page19 from './payment/refund/detail';
+import Page20 from './payment/refund/create';
+import Page21 from './payment/refund/edit';
+export const pageRoutes=[{path:"/catalog/product",Page:Page6},{path:"/catalog/product/:id",Page:Page7},{path:"/catalog/product/new",Page:Page8},{path:"/catalog/product/:id/edit",Page:Page9},{path:"/catalog/category",Page:Page10},{path:"/catalog/category/:id",Page:Page11},{path:"/catalog/category/new",Page:Page12},{path:"/catalog/category/:id/edit",Page:Page13},{path:"/payment/payment",Page:Page14},{path:"/payment/payment/:id",Page:Page15},{path:"/payment/payment/new",Page:Page16},{path:"/payment/payment/:id/edit",Page:Page17},{path:"/payment/refund",Page:Page18},{path:"/payment/refund/:id",Page:Page19},{path:"/payment/refund/new",Page:Page20},{path:"/payment/refund/:id/edit",Page:Page21}];

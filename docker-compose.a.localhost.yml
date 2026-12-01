@@ -1,0 +1,552 @@
+{
+  "services": {
+    "redis-cache": {
+      "image": "redis:7.4-alpine",
+      "restart": "unless-stopped",
+      "environment": {
+        "REDIS_PASSWORD": "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"
+      },
+      "command": [
+        "sh",
+        "-c",
+        "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --maxmemory 128mb --maxmemory-policy allkeys-lru --save \"\" --appendonly no"
+      ],
+      "read_only": true,
+      "tmpfs": [
+        "/data",
+        "/tmp"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"
+        ],
+        "interval": "5s",
+        "timeout": "3s",
+        "retries": 24
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "redis-cache"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    },
+    "identity": {
+      "build": {
+        "context": "./identity"
+      },
+      "environment": {
+        "IDENTITY_URL": "http://identity:8000",
+        "API_KEY_AUTH_SECRET": "${API_KEY_AUTH_SECRET:?Set API_KEY_AUTH_SECRET}",
+        "JWT_SECRET": "${JWT_SECRET:?Set JWT_SECRET in .env}",
+        "JWT_ISSUER": "my-shop",
+        "AUTH_USERNAME": "${AUTH_USERNAME:?Set AUTH_USERNAME}",
+        "AUTH_PASSWORD": "${AUTH_PASSWORD:?Set AUTH_PASSWORD}",
+        "BROWSER_ORIGINS": "${BROWSER_ORIGINS:-http://localhost:${FRONTEND_PORT:-5173},http://127.0.0.1:${FRONTEND_PORT:-5173}}",
+        "AUTH_COOKIE_SECURE": "${AUTH_COOKIE_SECURE:-false}",
+        "LOGIN": "${LOGIN:-email}",
+        "SIGNUP": "${SIGNUP:-on}",
+        "SIGNUP_ROLE": "${SIGNUP_ROLE:-Member}",
+        "SIGNUP_SCOPES": "${SIGNUP_SCOPES:-}",
+        "PASSWORD_RESET": "${PASSWORD_RESET:-email}",
+        "PASSWORD_RESET_URL": "${PASSWORD_RESET_URL:-http://localhost:${FRONTEND_PORT:-5173}/reset-password}",
+        "AUTH_EMAIL": "${AUTH_EMAIL:-}",
+        "SMTP_HOST": "${SMTP_HOST:-}",
+        "SMTP_PORT": "${SMTP_PORT:-587}",
+        "SMTP_SECURITY": "${SMTP_SECURITY:-}",
+        "SMTP_USER": "${SMTP_USER:-}",
+        "SMTP_PASSWORD": "${SMTP_PASSWORD:-}",
+        "SMTP_FROM": "${SMTP_FROM:-}",
+        "SMTP_FROM_NAME": "${SMTP_FROM_NAME:-}",
+        "MONITORING_ENABLED": "false"
+      },
+      "volumes": [
+        "identity-registry:/data"
+      ],
+      "restart": "unless-stopped",
+      "read_only": true,
+      "tmpfs": [
+        "/tmp"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"
+        ],
+        "interval": "5s",
+        "timeout": "5s",
+        "retries": 24
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "identity"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    },
+    "catalog-db": {
+      "restart": "unless-stopped",
+      "volumes": [
+        "catalog-data:/var/lib/postgresql/data"
+      ],
+      "healthcheck": {
+        "interval": "10s",
+        "timeout": "10s",
+        "retries": 30,
+        "start_period": "20s",
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""
+        ]
+      },
+      "image": "postgres:16-alpine",
+      "environment": {
+        "POSTGRES_DB": "catalog_db",
+        "POSTGRES_USER": "${CATALOG_DB_USER:-huza}",
+        "POSTGRES_PASSWORD": "${CATALOG_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD}}"
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "catalog-db"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    },
+    "catalog-1": {
+      "build": {
+        "context": "./services/catalog"
+      },
+      "environment": {
+        "IDENTITY_URL": "http://identity:8000",
+        "API_KEY_AUTH_SECRET": "${API_KEY_AUTH_SECRET:?Set API_KEY_AUTH_SECRET}",
+        "REDIS_URL": "redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis-cache:6379/0",
+        "CACHE_NAMESPACE": "my-shop",
+        "CACHE_ENABLED": "${CACHE_ENABLED:-true}",
+        "CACHE_TTL_SECONDS": "${CACHE_TTL_SECONDS:-30}",
+        "CACHE_MAX_BYTES": "${CACHE_MAX_BYTES:-1048576}",
+        "CACHE_VARY_HEADERS": "${CACHE_VARY_HEADERS:-}",
+        "SERVICE_NAME": "catalog",
+        "AUTHORITY_URL": "http://api-gateway:8080",
+        "PORT": "8000",
+        "DB_TYPE": "postgres",
+        "DB_NAME": "catalog_db",
+        "DB_HOST": "catalog-db",
+        "DB_USER": "${CATALOG_DB_USER:-huza}",
+        "DB_PASSWORD": "${CATALOG_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD}}",
+        "DB_PORT": "5432",
+        "MONITORING_ENABLED": "false"
+      },
+      "ports": [
+        "127.0.0.1::8000"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8000/health"
+        ],
+        "interval": "5s",
+        "timeout": "10s",
+        "retries": 36,
+        "start_period": "60s"
+      },
+      "depends_on": {
+        "identity": {
+          "condition": "service_healthy"
+        },
+        "redis-cache": {
+          "condition": "service_healthy"
+        },
+        "catalog-db": {
+          "condition": "service_healthy"
+        }
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "catalog"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    },
+    "catalog-2": {
+      "build": {
+        "context": "./services/catalog"
+      },
+      "environment": {
+        "IDENTITY_URL": "http://identity:8000",
+        "API_KEY_AUTH_SECRET": "${API_KEY_AUTH_SECRET:?Set API_KEY_AUTH_SECRET}",
+        "REDIS_URL": "redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis-cache:6379/0",
+        "CACHE_NAMESPACE": "my-shop",
+        "CACHE_ENABLED": "${CACHE_ENABLED:-true}",
+        "CACHE_TTL_SECONDS": "${CACHE_TTL_SECONDS:-30}",
+        "CACHE_MAX_BYTES": "${CACHE_MAX_BYTES:-1048576}",
+        "CACHE_VARY_HEADERS": "${CACHE_VARY_HEADERS:-}",
+        "SERVICE_NAME": "catalog",
+        "AUTHORITY_URL": "http://api-gateway:8080",
+        "PORT": "8000",
+        "DB_TYPE": "postgres",
+        "DB_NAME": "catalog_db",
+        "DB_HOST": "catalog-db",
+        "DB_USER": "${CATALOG_DB_USER:-huza}",
+        "DB_PASSWORD": "${CATALOG_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD}}",
+        "DB_PORT": "5432",
+        "MONITORING_ENABLED": "false"
+      },
+      "ports": [
+        "127.0.0.1::8000"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8000/health"
+        ],
+        "interval": "5s",
+        "timeout": "10s",
+        "retries": 36,
+        "start_period": "60s"
+      },
+      "depends_on": {
+        "identity": {
+          "condition": "service_healthy"
+        },
+        "redis-cache": {
+          "condition": "service_healthy"
+        },
+        "catalog-db": {
+          "condition": "service_healthy"
+        },
+        "catalog-1": {
+          "condition": "service_healthy"
+        }
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "catalog"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    },
+    "payment-db": {
+      "restart": "unless-stopped",
+      "volumes": [
+        "payment-data:/var/lib/postgresql/data"
+      ],
+      "healthcheck": {
+        "interval": "10s",
+        "timeout": "10s",
+        "retries": 30,
+        "start_period": "20s",
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""
+        ]
+      },
+      "image": "postgres:16-alpine",
+      "environment": {
+        "POSTGRES_DB": "payment_db",
+        "POSTGRES_USER": "${PAYMENT_DB_USER:-huza}",
+        "POSTGRES_PASSWORD": "${PAYMENT_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD}}"
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "payment-db"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    },
+    "payment-1": {
+      "build": {
+        "context": "./services/payment"
+      },
+      "environment": {
+        "IDENTITY_URL": "http://identity:8000",
+        "API_KEY_AUTH_SECRET": "${API_KEY_AUTH_SECRET:?Set API_KEY_AUTH_SECRET}",
+        "REDIS_URL": "redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis-cache:6379/0",
+        "CACHE_NAMESPACE": "my-shop",
+        "CACHE_ENABLED": "${CACHE_ENABLED:-true}",
+        "CACHE_TTL_SECONDS": "${CACHE_TTL_SECONDS:-30}",
+        "CACHE_MAX_BYTES": "${CACHE_MAX_BYTES:-1048576}",
+        "CACHE_VARY_HEADERS": "${CACHE_VARY_HEADERS:-}",
+        "SERVICE_NAME": "payment",
+        "AUTHORITY_URL": "http://api-gateway:8080",
+        "PORT": "8000",
+        "DB_TYPE": "postgres",
+        "DB_NAME": "payment_db",
+        "DB_HOST": "payment-db",
+        "DB_USER": "${PAYMENT_DB_USER:-huza}",
+        "DB_PASSWORD": "${PAYMENT_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD}}",
+        "DB_PORT": "5432",
+        "MONITORING_ENABLED": "false"
+      },
+      "ports": [
+        "127.0.0.1::8000"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8000/health"
+        ],
+        "interval": "5s",
+        "timeout": "10s",
+        "retries": 36,
+        "start_period": "60s"
+      },
+      "depends_on": {
+        "identity": {
+          "condition": "service_healthy"
+        },
+        "redis-cache": {
+          "condition": "service_healthy"
+        },
+        "payment-db": {
+          "condition": "service_healthy"
+        }
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "payment"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    },
+    "payment-2": {
+      "build": {
+        "context": "./services/payment"
+      },
+      "environment": {
+        "IDENTITY_URL": "http://identity:8000",
+        "API_KEY_AUTH_SECRET": "${API_KEY_AUTH_SECRET:?Set API_KEY_AUTH_SECRET}",
+        "REDIS_URL": "redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis-cache:6379/0",
+        "CACHE_NAMESPACE": "my-shop",
+        "CACHE_ENABLED": "${CACHE_ENABLED:-true}",
+        "CACHE_TTL_SECONDS": "${CACHE_TTL_SECONDS:-30}",
+        "CACHE_MAX_BYTES": "${CACHE_MAX_BYTES:-1048576}",
+        "CACHE_VARY_HEADERS": "${CACHE_VARY_HEADERS:-}",
+        "SERVICE_NAME": "payment",
+        "AUTHORITY_URL": "http://api-gateway:8080",
+        "PORT": "8000",
+        "DB_TYPE": "postgres",
+        "DB_NAME": "payment_db",
+        "DB_HOST": "payment-db",
+        "DB_USER": "${PAYMENT_DB_USER:-huza}",
+        "DB_PASSWORD": "${PAYMENT_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD}}",
+        "DB_PORT": "5432",
+        "MONITORING_ENABLED": "false"
+      },
+      "ports": [
+        "127.0.0.1::8000"
+      ],
+      "restart": "unless-stopped",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8000/health"
+        ],
+        "interval": "5s",
+        "timeout": "10s",
+        "retries": 36,
+        "start_period": "60s"
+      },
+      "depends_on": {
+        "identity": {
+          "condition": "service_healthy"
+        },
+        "redis-cache": {
+          "condition": "service_healthy"
+        },
+        "payment-db": {
+          "condition": "service_healthy"
+        },
+        "payment-1": {
+          "condition": "service_healthy"
+        }
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "payment"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    },
+    "api-gateway": {
+      "volumes": [
+        "gateway-auth-data:/data"
+      ],
+      "build": {
+        "context": "./api-gateway"
+      },
+      "environment": {
+        "CACHE_VARY_HEADERS": "${CACHE_VARY_HEADERS:-}",
+        "IDENTITY_URL": "http://identity:8000",
+        "API_KEY_AUTH_SECRET": "${API_KEY_AUTH_SECRET:?Set API_KEY_AUTH_SECRET}",
+        "DB_TYPE": "sqlite",
+        "PORT": "8080",
+        "SERVICE_NAME": "api-gateway",
+        "CATALOG_MICROSERVICE_URL": "http://catalog-1:8000",
+        "CATALOG_MICROSERVICE_URLS": "http://catalog-1:8000,http://catalog-2:8000",
+        "PAYMENT_MICROSERVICE_URL": "http://payment-1:8000",
+        "PAYMENT_MICROSERVICE_URLS": "http://payment-1:8000,http://payment-2:8000",
+        "MONITORING_ENABLED": "false"
+      },
+      "ports": [
+        "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+      ],
+      "depends_on": {
+        "identity": {
+          "condition": "service_healthy"
+        },
+        "catalog-1": {
+          "condition": "service_healthy"
+        },
+        "catalog-2": {
+          "condition": "service_healthy"
+        },
+        "payment-1": {
+          "condition": "service_healthy"
+        },
+        "payment-2": {
+          "condition": "service_healthy"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8080/health"
+        ],
+        "interval": "5s",
+        "timeout": "10s",
+        "retries": 36,
+        "start_period": "60s"
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "api-gateway"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    },
+    "frontend": {
+      "build": {
+        "context": "./client-portal"
+      },
+      "ports": [
+        "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+      ],
+      "depends_on": {
+        "api-gateway": {
+          "condition": "service_healthy"
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "wget",
+          "-qO-",
+          "http://127.0.0.1/"
+        ],
+        "interval": "5s",
+        "timeout": "10s",
+        "retries": 12
+      },
+      "labels": {
+        "io.huzapilot.project": "my-shop",
+        "io.huzapilot.stack": "bb146a11c05b5150e0598385",
+        "io.huzapilot.service": "frontend"
+      },
+      "environment": {
+        "MONITORING_ENABLED": "false"
+      },
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+    }
+  },
+  "volumes": {
+    "identity-registry": {},
+    "catalog-data": {},
+    "payment-data": {},
+    "gateway-auth-data": {}
+  }
+}

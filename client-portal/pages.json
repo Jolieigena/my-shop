@@ -1,0 +1,142 @@
+[
+  {
+    "path": "/",
+    "view": "home"
+  },
+  {
+    "path": "/login",
+    "view": "login"
+  },
+  {
+    "path": "/integrations",
+    "view": "api-keys",
+    "file": "src/pages/ApiKeys.tsx"
+  },
+  {
+    "path": "/access",
+    "view": "access",
+    "file": "src/pages/Access.tsx"
+  },
+  {
+    "path": "/signup",
+    "view": "signup",
+    "file": "src/pages/Signup.tsx"
+  },
+  {
+    "path": "/reset-password",
+    "view": "reset-password",
+    "file": "src/pages/ResetPassword.tsx"
+  },
+  {
+    "path": "/catalog/product",
+    "service": "catalog",
+    "module": "product",
+    "view": "list",
+    "file": "src/pages/catalog/product/list.tsx"
+  },
+  {
+    "path": "/catalog/product/:id",
+    "service": "catalog",
+    "module": "product",
+    "view": "detail",
+    "file": "src/pages/catalog/product/detail.tsx"
+  },
+  {
+    "path": "/catalog/product/new",
+    "service": "catalog",
+    "module": "product",
+    "view": "create",
+    "file": "src/pages/catalog/product/create.tsx"
+  },
+  {
+    "path": "/catalog/product/:id/edit",
+    "service": "catalog",
+    "module": "product",
+    "view": "edit",
+    "file": "src/pages/catalog/product/edit.tsx"
+  },
+  {
+    "path": "/catalog/category",
+    "service": "catalog",
+    "module": "category",
+    "view": "list",
+    "file": "src/pages/catalog/category/list.tsx"
+  },
+  {
+    "path": "/catalog/category/:id",
+    "service": "catalog",
+    "module": "category",
+    "view": "detail",
+    "file": "src/pages/catalog/category/detail.tsx"
+  },
+  {
+    "path": "/catalog/category/new",
+    "service": "catalog",
+    "module": "category",
+    "view": "create",
+    "file": "src/pages/catalog/category/create.tsx"
+  },
+  {
+    "path": "/catalog/category/:id/edit",
+    "service": "catalog",
+    "module": "category",
+    "view": "edit",
+    "file": "src/pages/catalog/category/edit.tsx"
+  },
+  {
+    "path": "/payment/payment",
+    "service": "payment",
+    "module": "payment",
+    "view": "list",
+    "file": "src/pages/payment/payment/list.tsx"
+  },
+  {
+    "path": "/payment/payment/:id",
+    "service": "payment",
+    "module": "payment",
+    "view": "detail",
+    "file": "src/pages/payment/payment/detail.tsx"
+  },
+  {
+    "path": "/payment/payment/new",
+    "service": "payment",
+    "module": "payment",
+    "view": "create",
+    "file": "src/pages/payment/payment/create.tsx"
+  },
+  {
+    "path": "/payment/payment/:id/edit",
+    "service": "payment",
+    "module": "payment",
+    "view": "edit",
+    "file": "src/pages/payment/payment/edit.tsx"
+  },
+  {
+    "path": "/payment/refund",
+    "service": "payment",
+    "module": "refund",
+    "view": "list",
+    "file": "src/pages/payment/refund/list.tsx"
+  },
+  {
+    "path": "/payment/refund/:id",
+    "service": "payment",
+    "module": "refund",
+    "view": "detail",
+    "file": "src/pages/payment/refund/detail.tsx"
+  },
+  {
+    "path": "/payment/refund/new",
+    "service": "payment",
+    "module": "refund",
+    "view": "create",
+    "file": "src/pages/payment/refund/create.tsx"
+  },
+  {
+    "path": "/payment/refund/:id/edit",
+    "service": "payment",
+    "module": "refund",
+    "view": "edit",
+    "file": "src/pages/payment/refund/edit.tsx"
+  }
+]
